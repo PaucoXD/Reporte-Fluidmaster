@@ -511,27 +511,53 @@ function datosCorreo() {
   return { guia: $('e_guia').value.trim(), proveedor: $('e_proveedor').value.trim(), factura: $('e_factura').value.trim(),
     pedimento: $('e_pedimento').value.trim(), previo: vals.previo || '', url: $('e_previoUrl').value.trim(), inc };
 }
-function htmlCorreo(d, saludo) {
-  const F = "font-family:'Segoe UI',Arial,sans-serif;";
-  const fila = (k, v) => v ? '<tr><td style="' + F + 'padding:7px 12px;background:#f3f6fc;color:#0c1f6e;font-weight:600;border-bottom:1px solid #dde3f1;white-space:nowrap">' + k + '</td><td style="' + F + 'padding:7px 12px;border-bottom:1px solid #dde3f1">' + esc(v) + '</td></tr>' : '';
-  const fecha = ISO.test(d.previo) ? fmtLong(d.previo) : d.previo;
-  const boton = /^https:\/\//i.test(d.url)
-    ? '<table cellspacing="0" cellpadding="0" border="0" style="margin:16px 0 6px"><tr><td bgcolor="#3f8a26" style="background:#3f8a26;border-radius:8px;padding:11px 22px"><a href="' + esc(d.url) + '" target="_blank" style="' + F + 'color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;display:inline-block">&#128247; Ver previo (PDF y fotos)</a></td></tr></table>'
+function htmlCorreo(d, saludo, paq) {
+  const F = "font-family:'Segoe UI',Arial,Helvetica,sans-serif;";
+  const NAVY = '#0c1f6e', GREEN = '#3f8a26', LIGHT = '#6cc04a';
+  const fecha = ISO.test(d.previo) ? fmtLong(d.previo) : (d.previo || '');
+  const conLink = /^https:\/\//i.test(d.url);
+  const dato = (k, v) => '<td width="50%" valign="top" style="padding:6px">' +
+    '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate"><tr><td bgcolor="#f4f7fd" style="background:#f4f7fd;border:1px solid #e1e7f5;border-radius:10px;padding:12px 14px">' +
+    '<div style="' + F + 'font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6b7593;font-weight:600">' + k + '</div>' +
+    '<div style="' + F + 'font-size:16px;color:' + NAVY + ';font-weight:700;margin-top:3px">' + (v ? esc(v) : '<span style="color:#a0a8c0;font-weight:400">—</span>') + '</div>' +
+    '</td></tr></table></td>';
+  const inc = d.inc.length
+    ? '<tr><td style="padding:4px 24px 6px"><table width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#fff6e5" style="background:#fff6e5;border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;' + F + 'font-size:13.5px;color:#7a5200">' +
+      '<b>&#9888; Incidencias:</b> ' + d.inc.map(esc).join(' · ') + '</td></tr></table></td></tr>'
     : '';
+  const boton = conLink
+    ? '<tr><td align="center" style="padding:18px 24px 6px"><table cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="center" bgcolor="' + GREEN + '" style="background:' + GREEN + ';border-radius:10px;padding:15px 20px">' +
+      '<a href="' + esc(d.url) + '" target="_blank" style="' + F + 'color:#ffffff;text-decoration:none;font-size:17px;font-weight:700;display:block">&#128247;&nbsp; Ver previo &nbsp;·&nbsp; PDF y fotos</a></td></tr></table></td></tr>'
+    : '';
+  const seguimiento = '<tr><td align="center" style="padding:10px 24px 22px"><table cellspacing="0" cellpadding="0" border="0"><tr><td style="border:1.5px solid ' + NAVY + ';border-radius:10px;padding:9px 18px">' +
+    '<a href="' + URL_REPORTE + '" target="_blank" style="' + F + 'color:' + NAVY + ';text-decoration:none;font-size:14px;font-weight:600">Ver el seguimiento de todas sus guías &#8594;</a></td></tr></table></td></tr>';
   return '<div style="' + F + 'font-size:14px;color:#1d2747;line-height:1.5">' +
-    '<p style="margin:0 0 10px">' + esc(saludo || 'Hola') + ',</p>' +
-    '<p style="margin:0 0 12px">Te compartimos el previo de la guía <b>' + esc(d.guia) + '</b>.</p>' +
-    '<table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;border:1px solid #dde3f1;border-left:4px solid #6cc04a;font-size:13.5px">' +
-    fila('Guía', d.guia) + fila('Proveedor', d.proveedor) + fila('Factura', d.factura) + fila('Pedimento', d.pedimento) + fila('Fecha de previo', fecha) +
-    (d.inc.length ? fila('Incidencias', d.inc.join(' · ')) : '') + '</table>' +
-    boton +
-    '<p style="margin:10px 0 12px;font-size:13px"><a href="' + URL_REPORTE + '" target="_blank" style="color:#0c1f6e">Ver el seguimiento de todas sus guías en línea</a></p>' +
-    '<p style="margin:0">Quedamos al pendiente.</p><p style="margin:8px 0 0">Saludos.</p></div>';
+    '<p style="margin:0 0 6px">' + esc(saludo || 'Hola') + ',</p>' +
+    '<p style="margin:0 0 16px">Te compartimos el previo de la siguiente guía. Las fotos y el PDF están en el botón verde.</p>' +
+    '<table width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;border-collapse:separate;border:1px solid #dde3f1;border-radius:14px;overflow:hidden">' +
+    // encabezado azul
+    '<tr><td bgcolor="' + NAVY + '" style="background:' + NAVY + ';padding:18px 24px 16px;border-bottom:5px solid ' + LIGHT + '">' +
+      '<table width="100%" cellspacing="0" cellpadding="0" border="0"><tr>' +
+      '<td valign="middle"><div style="' + F + 'font-size:12px;letter-spacing:2px;color:' + LIGHT + ';font-weight:700">PREVIO DE MERCANCÍA' + (paq ? ' · ' + esc(paq) : '') + '</div>' +
+      '<div style="' + F + 'font-size:26px;color:#ffffff;font-weight:700;letter-spacing:.5px;margin-top:2px">' + esc(d.guia) + '</div>' +
+      (fecha ? '<div style="' + F + 'font-size:13px;color:#c8d3f5;margin-top:2px">&#10004; Realizado el ' + esc(fecha) + '</div>' : '') + '</td>' +
+      '<td align="right" valign="middle" width="96"><table cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:10px;padding:6px 8px">' +
+      '<img src="' + URL_REPORTE + 'logo.png" width="78" alt="A&amp;C Group" style="display:block;border:0;width:78px;height:auto"></td></tr></table></td>' +
+      '</tr></table></td></tr>' +
+    // datos
+    '<tr><td style="padding:16px 18px 4px"><table width="100%" cellspacing="0" cellpadding="0" border="0">' +
+      '<tr>' + dato('Proveedor', d.proveedor) + dato('Fecha de previo', fecha) + '</tr>' +
+      '<tr>' + dato('Factura', d.factura) + dato('Pedimento', d.pedimento) + '</tr>' +
+    '</table></td></tr>' +
+    inc + boton + seguimiento +
+    '<tr><td bgcolor="#f4f7fd" style="background:#f4f7fd;padding:10px 24px;border-top:1px solid #e1e7f5;' + F + 'font-size:12px;color:#6b7593">A&amp;C Group · <span style="color:' + GREEN + ';font-weight:600">¡Mejorando el comercio exterior!</span></td></tr>' +
+    '</table>' +
+    '<p style="margin:16px 0 0">Quedamos al pendiente.</p><p style="margin:6px 0 0">Saludos.</p></div>';
 }
 let correoHtml = '';
 function refrescarCorreo() {
   const d = datosCorreo();
-  correoHtml = htmlCorreo(d, $('m_saludo').value.trim());
+  correoHtml = htmlCorreo(d, $('m_saludo').value.trim(), $('m_paq').value.trim().toUpperCase());
   $('m_vista').srcdoc = '<!doctype html><meta charset="utf-8"><body style="margin:14px;background:#fff">' + correoHtml + '</body>';
   const av = [];
   if (!/^https:\/\//i.test(d.url)) av.push('Esta guía no tiene link del previo: el correo sale sin el botón «Ver previo».');
@@ -547,7 +573,7 @@ $('eMail').onclick = () => {
   $('dlgCorreo').showModal();
 };
 $('m_saludo').addEventListener('input', () => { guardarLS('rf_saludo', $('m_saludo').value.trim()); refrescarCorreo(); });
-$('m_paq').addEventListener('input', () => { const g = $('e_guia').value.trim(), p = $('m_paq').value.trim().toUpperCase(); $('m_asunto').value = 'PREVIO FLUIDMASTER || ' + g + (p ? ' || ' + p : ''); });
+$('m_paq').addEventListener('input', () => { const g = $('e_guia').value.trim(), p = $('m_paq').value.trim().toUpperCase(); $('m_asunto').value = 'PREVIO FLUIDMASTER || ' + g + (p ? ' || ' + p : ''); refrescarCorreo(); });
 $('m_cerrar').onclick = () => $('dlgCorreo').close();
 async function copiar(html, texto, msg) {
   try {
