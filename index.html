@@ -252,10 +252,29 @@ dialog.small { width: min(380px, calc(100vw - 24px)); }
     <div class="err" id="eErr" hidden></div>
     <div class="acts">
       <button class="btn del" type="button" id="eDel" hidden>Eliminar</button>
+      <button class="btn" type="button" id="eMail" title="Arma el correo para mandar el previo de esta guía">✉ Correo del previo</button>
       <button class="btn" type="button" id="eCancel">Cancelar</button>
       <button class="btn pri" type="submit" id="eSave">Guardar</button>
     </div>
   </form>
+</dialog>
+<dialog id="dlgCorreo">
+  <div class="dlg">
+    <h2>Correo del previo</h2>
+    <div class="fgrid">
+      <label class="f">Saludo<input type="text" id="m_saludo" placeholder="Hola Paola"></label>
+      <label class="f">Paquetería<input type="text" id="m_paq" placeholder="FEDEX / DHL / UPS"></label>
+    </div>
+    <label class="f">Asunto<input type="text" id="m_asunto"></label>
+    <div class="sec">Vista previa</div>
+    <iframe id="m_vista" title="Vista previa del correo" style="width:100%;height:46vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>
+    <div class="err" id="m_aviso" hidden></div>
+    <div class="acts">
+      <button class="btn" type="button" id="m_cerrar" style="margin-right:auto">Cerrar</button>
+      <button class="btn" type="button" id="m_cAsunto">Copiar asunto</button>
+      <button class="btn pri" type="button" id="m_cCorreo">Copiar correo</button>
+    </div>
+  </div>
 </dialog>
 <datalist id="provList"></datalist>
 <div class="toast" id="toast" hidden></div>
@@ -477,6 +496,74 @@ $('btnNueva').onclick = () => openEditor(null);
 $('tb').addEventListener('click', (e) => { if (!editor || e.target.closest('a')) return; const tr = e.target.closest('tr'); if (tr) openEditor(tr.dataset.id); });
 $('tb').addEventListener('keydown', (e) => { if (editor && e.key === 'Enter') { const tr = e.target.closest('tr'); if (tr) openEditor(tr.dataset.id); } });
 $('eCancel').onclick = () => $('dlgEdit').close();
+
+// ---------- correo del previo (para pegar en Outlook) ----------
+const URL_REPORTE = 'https://paucoxd.github.io/Reporte-Fluidmaster/';
+const leerLS = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+const guardarLS = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+function paqueteria(guia) { const d = (guia || '').replace(/\D/g, ''); return d.length === 12 ? 'FEDEX' : d.length === 10 ? 'DHL' : ''; }
+function datosCorreo() {
+  const inc = [];
+  if ($('e_sinDocs').checked) inc.push('Guía sin documentos');
+  if ($('e_manifiestoFH').checked) inc.push('Manifiesto fuera de horario de previos');
+  if ($('e_solicitudND').checked) inc.push('Mercancía no disponible por almacén');
+  if ($('e_voboFH').checked) inc.push('VoBo fuera de horario de recepción de salidas');
+  return { guia: $('e_guia').value.trim(), proveedor: $('e_proveedor').value.trim(), factura: $('e_factura').value.trim(),
+    pedimento: $('e_pedimento').value.trim(), previo: vals.previo || '', url: $('e_previoUrl').value.trim(), inc };
+}
+function htmlCorreo(d, saludo) {
+  const F = "font-family:'Segoe UI',Arial,sans-serif;";
+  const fila = (k, v) => v ? '<tr><td style="' + F + 'padding:7px 12px;background:#f3f6fc;color:#0c1f6e;font-weight:600;border-bottom:1px solid #dde3f1;white-space:nowrap">' + k + '</td><td style="' + F + 'padding:7px 12px;border-bottom:1px solid #dde3f1">' + esc(v) + '</td></tr>' : '';
+  const fecha = ISO.test(d.previo) ? fmtLong(d.previo) : d.previo;
+  const boton = /^https:\/\//i.test(d.url)
+    ? '<table cellspacing="0" cellpadding="0" border="0" style="margin:16px 0 6px"><tr><td bgcolor="#3f8a26" style="background:#3f8a26;border-radius:8px;padding:11px 22px"><a href="' + esc(d.url) + '" target="_blank" style="' + F + 'color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;display:inline-block">&#128247; Ver previo (PDF y fotos)</a></td></tr></table>'
+    : '';
+  return '<div style="' + F + 'font-size:14px;color:#1d2747;line-height:1.5">' +
+    '<p style="margin:0 0 10px">' + esc(saludo || 'Hola') + ',</p>' +
+    '<p style="margin:0 0 12px">Te compartimos el previo de la guía <b>' + esc(d.guia) + '</b>.</p>' +
+    '<table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;border:1px solid #dde3f1;border-left:4px solid #6cc04a;font-size:13.5px">' +
+    fila('Guía', d.guia) + fila('Proveedor', d.proveedor) + fila('Factura', d.factura) + fila('Pedimento', d.pedimento) + fila('Fecha de previo', fecha) +
+    (d.inc.length ? fila('Incidencias', d.inc.join(' · ')) : '') + '</table>' +
+    boton +
+    '<p style="margin:10px 0 12px;font-size:13px"><a href="' + URL_REPORTE + '" target="_blank" style="color:#0c1f6e">Ver el seguimiento de todas sus guías en línea</a></p>' +
+    '<p style="margin:0">Quedamos al pendiente.</p><p style="margin:8px 0 0">Saludos.</p></div>';
+}
+let correoHtml = '';
+function refrescarCorreo() {
+  const d = datosCorreo();
+  correoHtml = htmlCorreo(d, $('m_saludo').value.trim());
+  $('m_vista').srcdoc = '<!doctype html><meta charset="utf-8"><body style="margin:14px;background:#fff">' + correoHtml + '</body>';
+  const av = [];
+  if (!/^https:\/\//i.test(d.url)) av.push('Esta guía no tiene link del previo: el correo sale sin el botón «Ver previo».');
+  $('m_aviso').textContent = av.join(' '); $('m_aviso').hidden = !av.length;
+}
+$('eMail').onclick = () => {
+  const d = datosCorreo();
+  if (!d.guia) { $('eErr').textContent = 'Escribe la guía primero.'; $('eErr').hidden = false; return; }
+  $('m_saludo').value = leerLS('rf_saludo', 'Hola Paola');
+  $('m_paq').value = paqueteria(d.guia);
+  $('m_asunto').value = 'PREVIO FLUIDMASTER || ' + d.guia + ($('m_paq').value ? ' || ' + $('m_paq').value : '');
+  refrescarCorreo();
+  $('dlgCorreo').showModal();
+};
+$('m_saludo').addEventListener('input', () => { guardarLS('rf_saludo', $('m_saludo').value.trim()); refrescarCorreo(); });
+$('m_paq').addEventListener('input', () => { const g = $('e_guia').value.trim(), p = $('m_paq').value.trim().toUpperCase(); $('m_asunto').value = 'PREVIO FLUIDMASTER || ' + g + (p ? ' || ' + p : ''); });
+$('m_cerrar').onclick = () => $('dlgCorreo').close();
+async function copiar(html, texto, msg) {
+  try {
+    if (html) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texto], { type: 'text/plain' }) })]);
+    else await navigator.clipboard.writeText(texto);
+    toast(msg);
+  } catch {
+    let el = $('m_asunto'), tmp = null;
+    if (html) { tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff'; tmp.innerHTML = html; document.body.appendChild(tmp); el = tmp; }
+    if (html) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } else el.select();
+    toast(document.execCommand('copy') ? msg : 'Selecciónalo y copia con Ctrl + C');
+    if (tmp) tmp.remove();
+  }
+}
+$('m_cAsunto').onclick = () => copiar('', $('m_asunto').value, 'Asunto copiado');
+$('m_cCorreo').onclick = () => { const tx = document.createElement('div'); tx.innerHTML = correoHtml; copiar(correoHtml, tx.innerText, 'Correo copiado: pégalo en Outlook con Ctrl + V'); };
 
 $('fEdit').addEventListener('submit', async (e) => {
   e.preventDefault();
