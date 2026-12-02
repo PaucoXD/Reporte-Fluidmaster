@@ -93,6 +93,8 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: var(--row-hover); }
 body.edit tbody tr { cursor: pointer; }
 .c-guia { min-width: 0; }
+.vprev { display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 12px; background: #e9f5e3; color: #2f6f1c; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.vprev:hover { background: #d6eccb; }
 .guia { font-family: var(--font-data); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
 .prov { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 15vw; }
 th:first-child, td:first-child { padding-left: 12px; } th:last-child, td:last-child { padding-right: 12px; }
@@ -244,6 +246,7 @@ dialog.small { width: min(380px, calc(100vw - 24px)); }
       <label class="f">No. pedimento<input type="text" id="e_pedimento" placeholder="26 52 1664 6100000"></label>
     </div>
     <label class="flagchk"><input type="checkbox" id="e_sinDocs"> Guía sin documentos</label>
+    <label class="f" style="margin-top:10px">Link del previo (PDF o carpeta de fotos)<input type="url" id="e_previoUrl" placeholder="https://…  (OneDrive › Compartir › Copiar vínculo)"></label>
     <div class="sec">Fechas</div>
     <div id="eFechas" style="display:grid;gap:10px"></div>
     <div class="err" id="eErr" hidden></div>
@@ -356,6 +359,7 @@ function dcell(g, k, label, flagKey, flagTip) {
   else if (ISO.test(v)) body = '<span title="' + fmtLong(v) + '">' + fmtShort(v) + '</span>';
   else body = '<span class="txt">' + esc(v) + '</span>';
   if (flagKey && g[flagKey]) body += '<i class="dot" title="' + flagTip + '"></i>';
+  if (k === 'previo' && /^https:\/\//i.test(g.previoUrl || '')) body += '<a class="vprev" href="' + esc(g.previoUrl) + '" target="_blank" rel="noopener" title="Ver el previo (PDF y fotos)">📷 Ver previo</a>';
   return '<td class="d" data-l="' + label + '">' + body + '</td>';
 }
 
@@ -461,7 +465,7 @@ function openEditor(id) {
   editId = id;
   const g = id ? (items.find((x) => x.id === id) || {}).g || {} : {};
   $('eTitle').textContent = id ? 'Editar guía ' + (g.guia || '') : 'Nueva guía';
-  ['guia', 'proveedor', 'factura', 'pedimento'].forEach((k) => ($('e_' + k).value = g[k] || ''));
+  ['guia', 'proveedor', 'factura', 'pedimento', 'previoUrl'].forEach((k) => ($('e_' + k).value = g[k] || ''));
   ['sinDocs', 'manifiestoFH', 'solicitudND', 'voboFH'].forEach((k) => ($('e_' + k).checked = !!g[k]));
   vals = {}; FIELDS.forEach(([k]) => { vals[k] = g[k] || ''; showVal(k); });
   $('eDel').hidden = !id; $('eDel').classList.remove('sure'); $('eDel').textContent = 'Eliminar';
@@ -470,7 +474,7 @@ function openEditor(id) {
   if (!id) $('e_guia').focus();
 }
 $('btnNueva').onclick = () => openEditor(null);
-$('tb').addEventListener('click', (e) => { if (!editor) return; const tr = e.target.closest('tr'); if (tr) openEditor(tr.dataset.id); });
+$('tb').addEventListener('click', (e) => { if (!editor || e.target.closest('a')) return; const tr = e.target.closest('tr'); if (tr) openEditor(tr.dataset.id); });
 $('tb').addEventListener('keydown', (e) => { if (editor && e.key === 'Enter') { const tr = e.target.closest('tr'); if (tr) openEditor(tr.dataset.id); } });
 $('eCancel').onclick = () => $('dlgEdit').close();
 
@@ -483,7 +487,9 @@ $('fEdit').addEventListener('submit', async (e) => {
   delete $('eSave').dataset.ok;
   const data = { guia, proveedor: $('e_proveedor').value.trim(), factura: $('e_factura').value.trim(), pedimento: $('e_pedimento').value.trim(),
     sinDocs: $('e_sinDocs').checked, manifiestoFH: $('e_manifiestoFH').checked, solicitudND: $('e_solicitudND').checked, voboFH: $('e_voboFH').checked,
+    previoUrl: $('e_previoUrl').value.trim(),
     act: serverTimestamp(), por: $('quien').textContent || '' };
+  if (data.previoUrl && !/^https:\/\//i.test(data.previoUrl)) { $('eErr').textContent = 'El link del previo debe empezar con https://'; $('eErr').hidden = false; return; }
   FIELDS.forEach(([k]) => (data[k] = vals[k] || ''));
   $('eSave').disabled = true;
   try {
