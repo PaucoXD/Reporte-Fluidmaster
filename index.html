@@ -512,7 +512,8 @@ function datosCorreo() {
     pedimento: $('e_pedimento').value.trim(), previo: vals.previo || '', url: $('e_previoUrl').value.trim(), inc };
 }
 function htmlCorreo(d, saludo, paq) {
-  const F = "font-family:'Segoe UI',Arial,Helvetica,sans-serif;";
+  // sin comillas: con 'Segoe UI' entre comillas Outlook borraba el resto del estilo (colores, tamaños) al pegar
+  const F = 'font-family:Segoe UI,Arial,Helvetica,sans-serif;';
   const NAVY = '#0c1f6e', GREEN = '#3f8a26', LIGHT = '#6cc04a';
   const fecha = ISO.test(d.previo) ? fmtLong(d.previo) : (d.previo || '');
   const conLink = /^https:\/\//i.test(d.url);
